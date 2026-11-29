@@ -146,6 +146,17 @@ make regress        # 4 个种子各跑一遍，看违规/失配是否仍为 0�
 单 seed 通过不代表平台稳 —— 覆盖率如果只在某一个种子上收得住，说明定向用例是"为了补洞而补洞"。
 4 个种子都能到 37/37，才说明激励与覆盖点的设计是对的。
 
+`--strict` 把「覆盖率必须 100%」也算进退出码：定向段本来就是补随机段缺口的，最终仍有 bin 没命中
+（比如新加了覆盖点却忘了补定向）就退 1。默认不开，因为它是比 `violations == 0` 更严的门槛。
+（负例：往 APB 等待态桶里塞一个永远打不到的 `999 拍` → `coverage 37/38`，不加 `--strict` 退 0，
+加 `--strict` 退 1 并打 `FAIL(strict): 功能覆盖率仍有 1 个缺口`。）
+
+`--json` 除随机段指标外还带 `violationsTotal` / `mismatchesTotal`（含定向段与 APB 段）、
+`bugsCaught` / `bugsMissed` 和总判定 `ok`，CI 只看一行就能判断这一轮到底该不该红：
+`{"...","violations":0,"mismatches":0,...,"violationsTotal":0,"mismatchesTotal":0,"bugsCaught":6,"bugsMissed":0,"ok":true}`
+（旧版只报随机段的 `violations/mismatches`，定向段与 APB 段的违规、以及 bug 漏检都看不见 ——
+出现过 "violations 0 但进程退 1" 的困惑。）
+
 固定随机种子，连跑三次输出完全一致（4492 周期 / 220 笔 / 0 违规 / 0 失配）。
 
 ## 可视化报告

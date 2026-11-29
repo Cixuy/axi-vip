@@ -286,7 +286,7 @@ int main(int argc, char** argv) {
         const char* a = argv[i];
         if (strcmp(a, "--json") == 0) { jsonOnly = true; continue; }
         // --dbg / --verbose 在后面单独扫一遍，这里只放行
-        if (strcmp(a, "--dbg") == 0 || strcmp(a, "--verbose") == 0) continue;
+        if (strcmp(a, "--dbg") == 0 || strcmp(a, "--verbose") == 0 || strcmp(a, "--strict") == 0) continue;
         if (strcmp(a, "--out") == 0) {
             // 缺参数时不能静默落回默认 out：脚本里 `--out $DIR` 变量为空会写进当前目录还不报错
             if (i + 1 >= argc || argv[i + 1][0] == '-' || argv[i + 1][0] == '\0') {
@@ -320,7 +320,8 @@ int main(int argc, char** argv) {
             printf("usage: axi_vip [--out dir] [--json] [--seed N] [--dbg] [--verbose]\n"
                    "  --out dir  波形/汇总输出目录（默认 out）\n"
                    "  --json     只输出一行 JSON 汇总，便于 CI 断言\n"
-                   "  --seed N   叠加种子偏移，换种子重新随机（不影响定向段与 bug 注入段）\n");
+                   "  --seed N   叠加种子偏移，换种子重新随机（不影响定向段与 bug 注入段）\n"
+                   "  --strict   功能覆盖率必须 100%%，有缺口则退 1\n");
             return 0;
         }
         // 拼错的选项（--jsno）以前被静默忽略，等于跑了一遍默认回归还退 0，CI 看着是绿的
@@ -510,13 +511,27 @@ int main(int argc, char** argv) {
     // 以前这里只打印表格，"未检出"也是退 0 —— checker 被改坏、回归全绿，最危险的一种假通过。
     int bugsMissed = 0;
     for (auto& b : bugs) if (b.caughtCycle < 0) ++bugsMissed;
+    // 严格模式：零缺口才算通过。定向段本来就是用来补随机段缺口的，
+    // 若最终仍有缺口（例如新增了覆盖点但没补定向），回归应该红而不是继续绿。
+    bool strict = false;
+    for (int i = 1; i < argc; ++i) if (strcmp(argv[i], "--strict") == 0) strict = true;
+    const bool covOk = cov.raw().holes().empty();
+    const bool ok = !bugsMissed && r3.violations == 0 && r3d.violations == 0
+                    && g_dirViol == 0 && g_dirMis == 0 && (!strict || covOk);
 
     // ---- 输出 ----
     if (jsonOnly) {
+        // caught/missed 是 checker 自检结果：以前 --json 只给随机段的 violations/mismatches，
+        // 定向段与 APB 段（r3/r3d/g_dirViol、g_dirMis）以及 bug 漏检全都没体现，
+        // 只看这行会以为「violations 0 就是全绿」，而进程其实退 1。
         printf("{\"writes\":%d,\"reads\":%d,\"cycles\":%d,\"violations\":%d,\"mismatches\":%d,"
-               "\"rejected\":%d,\"apbXfers\":%d,\"coverage\":\"%d/%d\"}\n",
+               "\"rejected\":%d,\"apbXfers\":%d,\"coverage\":\"%d/%d\","
+               "\"violationsTotal\":%d,\"mismatchesTotal\":%d,\"bugsCaught\":%d,\"bugsMissed\":%d,\"ok\":%s}\n",
                r1.writes, r1.reads, r1.cycles, r1.violations, r1.mismatches,
-               r1.rejected, r3.xfers, cov.raw().hitCount(), cov.raw().total());
+               r1.rejected, r3.xfers, cov.raw().hitCount(), cov.raw().total(),
+               r1.violations + r3.violations + r3d.violations + g_dirViol,
+               r1.mismatches + g_dirMis,
+               (int)bugs.size() - bugsMissed, bugsMissed, ok ? "true" : "false");
     }
 
     char covNow[48];
@@ -639,7 +654,11 @@ int main(int argc, char** argv) {
     // 都只是打印一行，CI 里照样是绿的。这些恰恰是回归唯一该看的东西。
     const int violTotal = r1.violations + r3.violations + r3d.violations + g_dirViol;
     const int misTotal  = r1.mismatches + g_dirMis;
-    if (violTotal || misTotal || bugsMissed) {
+    // 严格模式：零缺口才算通过。定向段本来就是用来补随机段缺口的，
+    // 若最终仍有缺口（例如新增了覆盖点但没补定向），回归应该红而不是继续绿。
+    if (strict && !covOk)
+        fprintf(stderr, "FAIL(strict): 功能覆盖率仍有 %d 个缺口\n", (int)cov.raw().holes().size());
+    if (violTotal || misTotal || bugsMissed || (strict && !covOk)) {
         fprintf(stderr, "FAIL: 协议违规 %d，scoreboard 失配 %d，checker 漏检 %d/%d\n",
                 violTotal, misTotal, bugsMissed, (int)bugs.size());
         return 1;
