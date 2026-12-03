@@ -1,0 +1,32 @@
+src/main.cpp
+  s_1984d4f6770113::t_649f04dc3c3029 618-629
+  s_1984d4f6770113::t_a7aaaf3ffa1e0d 617,630
+README.md
+  s_1984d4f6770113::t_4ce2f8f554be90 154-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "0c3b186bfaa1d5fd1ea23359a6ab54a4cfe61f76",
+  "prompts": {},
+  "humans": {
+    "h_9d9bd38ff645f8": {
+      "author": "Cixuy <2515889741@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_1984d4f6770113": {
+      "agent_id": {
+        "tool": "workbuddy",
+        "id": "d3e08500-f1ee-448c-86a5-11d0eb24fa6d",
+        "model": "deepseek-flash"
+      },
+      "human_author": "Cixuy <2515889741@qq.com>",
+      "custom_attributes": {
+        "stats_models": {"custom-local:deepseek-flash":{"additions":8,"deletions":2,"traces":["t_a7aaaf3ffa1e0d"]},"deepseek-flash":{"additions":20,"deletions":5}},
+        "stats_total_additions": 28,
+        "stats_total_deletions": 7
+      }
+    }
+  }
+}
