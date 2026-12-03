@@ -151,6 +151,10 @@ make regress        # 4 个种子各跑一遍，看违规/失配是否仍为 0�
 （负例：往 APB 等待态桶里塞一个永远打不到的 `999 拍` → `coverage 37/38`，不加 `--strict` 退 0，
 加 `--strict` 退 1 并打 `FAIL(strict): 功能覆盖率仍有 1 个缺口`。）
 
+`report.json` 里除逐条 `coverage` 还有 `coverageGroups`（按覆盖组聚合的 hit/total，9 组）：
+`37/37` 只是个总分，真掉了一个点要人肉扫 37 条 `h:0` 才知道是「APB 等待态」还是交叉项没打到；
+分组后 `{"g":"APB 等待态","hit":2,"total":3}` 一眼定位。各组 hit 之和仍等于总分 37/37。
+
 `--json` 除随机段指标外还带 `violationsTotal` / `mismatchesTotal`（含定向段与 APB 段）、
 `bugsCaught` / `bugsMissed` 和总判定 `ok`，CI 只看一行就能判断这一轮到底该不该红：
 `{"...","violations":0,"mismatches":0,...,"violationsTotal":0,"mismatchesTotal":0,"bugsCaught":6,"bugsMissed":0,"ok":true}`

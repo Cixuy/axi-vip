@@ -612,6 +612,22 @@ int main(int argc, char** argv) {
                "\"directedXfers\":%d,\"directedAvgWait\":%0.3f}},\n",
             r3.xfers, r3.avgWait, r3.violations, r3d.xfers, r3d.avgWait);
 
+    {
+        const auto& bins = cov.raw().bins();
+        // 按覆盖组聚合成 hit/total
+        std::vector<std::pair<std::string, std::pair<int, int>>> gsum;
+        for (auto& b : bins) {
+            bool found = false;
+            for (auto& g : gsum)
+                if (g.first == b.group) { g.second.first += b.hit ? 1 : 0; g.second.second++; found = true; break; }
+            if (!found) gsum.push_back({b.group, {b.hit ? 1 : 0, 1}});
+        }
+        fprintf(f, " \"coverageGroups\":[");
+        for (size_t i = 0; i < gsum.size(); ++i)
+            fprintf(f, "%s{\"g\":\"%s\",\"hit\":%d,\"total\":%d}", i ? "," : "",
+                    gsum[i].first.c_str(), gsum[i].second.first, gsum[i].second.second);
+        fprintf(f, "],\n");
+    }
     fprintf(f, " \"coverage\":[");
     {
         const auto& bins = cov.raw().bins();
