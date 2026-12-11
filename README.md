@@ -155,6 +155,10 @@ make regress        # 4 个种子各跑一遍，看违规/失配是否仍为 0�
 `37/37` 只是个总分，真掉了一个点要人肉扫 37 条 `h:0` 才知道是「APB 等待态」还是交叉项没打到；
 分组后 `{"g":"APB 等待态","hit":2,"total":3}` 一眼定位。各组 hit 之和仍等于总分 37/37。
 
+另有 `coverageHoles`（缺口清单，`[{"g":"APB 等待态","n":"16+ 拍"}]`）：`--strict` 失败时控制台只给
+「仍有 N 个缺口」，以前报告里还得自己去筛 37 条 `h:0`；现在直接读这个数组，CI 里 `jq '.coverageHoles'`
+就能把缺口贴到评论里，无缺口时是 `[]`。
+
 `--json` 除随机段指标外还带 `violationsTotal` / `mismatchesTotal`（含定向段与 APB 段）、
 `bugsCaught` / `bugsMissed` 和总判定 `ok`，CI 只看一行就能判断这一轮到底该不该红：
 `{"...","violations":0,"mismatches":0,...,"violationsTotal":0,"mismatchesTotal":0,"bugsCaught":6,"bugsMissed":0,"ok":true}`

@@ -61,6 +61,19 @@ struct PRow {
 };
 
 static int g_dirViol = 0, g_dirMis = 0, g_dirTxns = 0;
+
+// report.json 里的覆盖点名带引号/反斜杠就直接把 JSON 写坏了（jq / python 都解析失败）。
+// 覆盖点名目前都是 ASCII，但这个函数成本为零，别等哪天加了带引号的覆盖点才踩。
+static std::string js(const std::string& s) {
+    std::string o;
+    o.reserve(s.size() + 8);
+    for (char c : s) {
+        if (c == '"' || c == '\\') { o += '\\'; o += c; }
+        else if ((unsigned char)c < 0x20) { o += ' '; }
+        else o += c;
+    }
+    return o;
+}
 // 种子偏移：--seed 会在这里叠加，让同一套激励在不同种子下重新随机，
 // 但定向段和 bug 注入段保持固定 —— 那两段要的是可复现，不是随机。
 static uint64_t g_seedOff = 0;
@@ -636,6 +649,17 @@ int main(int argc, char** argv) {
                     bins[i].group.c_str(), bins[i].name.c_str(), bins[i].hit);
     }
     fprintf(f, "],\n");
+
+    // 缺口清单也写进报告：以前只有 coverage 明细（h[] 是否为 0 得自己去筛），
+    // --strict 失败时控制台只给一个"仍有 N 个缺口"，报告里完全看不出是哪个。
+    {
+        auto holes = cov.raw().holes();
+        fprintf(f, " \"coverageHoles\":[");
+        for (size_t i = 0; i < holes.size(); ++i)
+            fprintf(f, "%s{\"g\":\"%s\",\"n\":\"%s\"}", i ? "," : "",
+                    js(holes[i].first).c_str(), js(holes[i].second).c_str());
+        fprintf(f, "],\n");
+    }
 
     fprintf(f, " \"bugs\":[");
     for (size_t i = 0; i < bugs.size(); ++i)
