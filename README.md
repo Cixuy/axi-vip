@@ -130,6 +130,9 @@ python tools/report.py out docs/report.html
 都会在 stderr 打一行 `FAIL: 协议违规 A，scoreboard 失配 B，checker 漏检 C/6` 并退 1；
 全清才退 0。旧实现无论如何都退 0，"未检出"也只是表格里一格字，checker 被改坏时回归照样是绿的。
 （负例：把从设备的读数据临时异或一位 → `失配 73` 退 1；还原后 `violations 0 / mismatches 0` 退 0。）
+报告 `report.json` 写不出来（`--out` 目录不可写）单独退 2，不与功能失败的 1 混在一起：
+CI 见 2 就知道是输出路径问题，`--json` 行里的 `ok` 仍只描述功能结论。
+（负例：`--out /指向一个普通文件/sub` → `error: 无法写入报告` 退 2。）
 
 `N` 必须是非负整数：`--seed` 后面缺参数、写成 `abc` 或负数，会打印
 `error: --seed 需要一个非负整数` 并退 2。这条校验是为多 seed 回归加的保护——

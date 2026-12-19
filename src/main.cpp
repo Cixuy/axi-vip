@@ -614,7 +614,9 @@ int main(int argc, char** argv) {
     char path[512];
     snprintf(path, sizeof(path), "%s/report.json", outdir);
     FILE* f = fopen(path, "wb");
-    if (!f) { fprintf(stderr, "cannot write %s\n", path); return 1; }
+    // 写盘失败用 2，和功能回归失败的 1 分开：CI 见 2 即知是输出目录不可写，
+    // 不是 checker 抓到违规（此时 stdout 的 ok:true 描述的是功能结论，本身没错）。
+    if (!f) { fprintf(stderr, "error: 无法写入报告 %s\n", path); return 2; }
 
     fprintf(f, "{\n");
     fprintf(f, " \"summary\":{\"cycles\":%d,\"writes\":%d,\"reads\":%d,\"violations\":%d,"
